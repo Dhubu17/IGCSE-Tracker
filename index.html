@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#101827">
+<title>IGCSE Paper Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--text:#eef4ff;--muted:#9aabc4;--line:#293a54;--accent:#8bb8ff;--green:#72d6a2}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101d32,#0b1220 55%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:28px 20px 18px;max-width:900px;margin:auto}h1{font-size:clamp(27px,5vw,38px);margin:0 0 7px;letter-spacing:-.8px}header p{color:var(--muted);margin:0;line-height:1.5}
+main{max-width:900px;margin:auto;padding:0 16px 50px}.summary{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:8px 0 18px}
+.stats{display:flex;justify-content:space-between;gap:12px;align-items:end}.big{font-size:30px;font-weight:750}.muted{color:var(--muted);font-size:13px}.bar{height:9px;background:#26364d;border-radius:99px;overflow:hidden;margin-top:14px}.fill{height:100%;width:0;background:linear-gradient(90deg,#6ba9ff,#72d6a2);border-radius:99px;transition:width .2s}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 18px}.toolbar button,.toolbar select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 13px;font:inherit}.toolbar button:active{transform:scale(.98)}
+.subject{background:rgba(19,30,48,.92);border:1px solid var(--line);border-radius:18px;margin:13px 0;overflow:hidden}.subject-head{padding:16px 17px;display:flex;justify-content:space-between;gap:10px;align-items:center}.subject h2{font-size:18px;margin:0}.count{font-size:12px;color:var(--muted);white-space:nowrap}.paper-list{border-top:1px solid var(--line)}
+.paper{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid rgba(41,58,84,.65);min-height:54px}.paper:last-child{border-bottom:0}.paper input{appearance:none;width:23px;height:23px;border:2px solid #71849f;border-radius:7px;flex:0 0 23px;margin:0;background:transparent}.paper input:checked{background:var(--green);border-color:var(--green)}.paper input:checked:after{content:"✓";display:block;color:#082016;font-weight:900;text-align:center;line-height:19px}.paper label{flex:1;line-height:1.35}.paper.done label{color:#8fa3ba;text-decoration:line-through}.tag{font-size:11px;color:#9eb5d5;background:#22344e;padding:4px 7px;border-radius:7px}
+.note{color:var(--muted);font-size:12px;line-height:1.5;padding:4px 4px 0}.empty{padding:20px;color:var(--muted);text-align:center}
+@media(min-width:700px){.paper-list{display:grid;grid-template-columns:1fr 1fr}.paper{border-right:1px solid rgba(41,58,84,.65)}.paper:nth-child(2n){border-right:0}}
+</style>
+</head>
+<body>
+<header>
+<h1>IGCSE Paper Tracker</h1>
+<p>Your past-paper checklist. Tick papers off as you finish them — your progress is saved on this device.</p>
+</header>
+<main>
+<section class="summary">
+ <div class="stats"><div><div class="muted">OVERALL PROGRESS</div><div class="big" id="progress">0 / 0</div></div><div class="muted" id="percent">0% complete</div></div>
+ <div class="bar"><div class="fill" id="fill"></div></div>
+ <div class="muted" style="margin-top:10px" id="remaining">All papers remaining</div>
+</section>
+<div class="toolbar">
+ <select id="filter" aria-label="Filter papers"><option value="all">Show all papers</option><option value="todo">Not completed</option><option value="done">Completed</option></select>
+ <button id="reset" type="button">Reset progress</button>
+</div>
+<div id="subjects"></div>
+<p class="note">Progress is stored locally in this browser on this iPad. Clearing Safari website data or opening the file in a different browser may reset or separate your progress. Completed status follows your “these are completed” lists where they overlap with the remaining lists.</p>
+</main>
+<script>
+const groups = [
+ {name:"Math",subtitle:"Paper 2 & Paper 4",items:[
+ ["Feb–March 2025","Paper 22",true],["Feb–March 2025","Paper 42",true],
+ ["May–June 2025","Paper 22",true],["May–June 2025","Paper 42",true],["May–June 2025","Paper 43",false],
+ ["Oct–Nov 2025","Paper 21",true],["Oct–Nov 2025","Paper 23",true],["Oct–Nov 2025","Paper 41",true],["Oct–Nov 2025","Paper 42",true],["Oct–Nov 2025","Paper 43",false],
+ ["Feb–March 2026","Paper 22",true],["May–June 2026","Paper 21",true],["May–June 2026","Paper 42",true],["May–June 2026","Paper 43",false],["Oct–Nov 2026","Paper 43",false]
+ ]},
+ {name:"Physics MCQ",subtitle:"Paper 2",items:[
+ ["May–June 2024","Paper 21",true],["Feb–March 2025","Paper 22",false],
+ ["May–June 2025","Paper 21",false],["May–June 2025","Paper 22",false],["May–June 2025","Paper 23",false],
+ ["Oct–Nov 2025","Paper 21",true],["Oct–Nov 2025","Paper 22",false],["Oct–Nov 2025","Paper 23",false],
+ ["Feb–March 2026","Paper 22",false],["May–June 2026","Paper 21",true],["May–June 2026","Paper 22",true],["May–June 2026","Paper 23",false],
+ ["Oct–Nov 2026","Paper 21",false],["Oct–Nov 2026","Paper 22",false],["Oct–Nov 2026","Paper 23",false]
+ ]},
+ {name:"Physics Theory",subtitle:"Paper 4",items:[
+ ["Feb–March 2025","Paper 41",false],["Feb–March 2025","Paper 42",false],["Feb–March 2025","Paper 43",false],
+ ["May–June 2025","Paper 41",false],["May–June 2025","Paper 42",false],["May–June 2025","Paper 43",false],
+ ["Oct–Nov 2025","Paper 41",true],["Oct–Nov 2025","Paper 42",false],["Oct–Nov 2025","Paper 43",false],
+ ["Feb–March 2026","Paper 41",false],["Feb–March 2026","Paper 42",true],["Feb–March 2026","Paper 43",false],
+ ["May–June 2026","Paper 41",true],["May–June 2026","Paper 42",false],["May–June 2026","Paper 43",false],
+ ["Oct–Nov 2026","Paper 41",false],["Oct–Nov 2026","Paper 42",false],["Oct–Nov 2026","Paper 43",false]
+ ]}
+];
+const key=(g,i)=>`${g}|${i[0]}|${i[1]}`;
+const storageKey="igcse-paper-tracker-v1";
+let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey)||"{}")||{}}catch(e){}
+groups.forEach(g=>g.items.forEach(i=>{if(saved[key(g.name,i)]===undefined)saved[key(g.name,i)]=!!i[2]}));
+function persist(){localStorage.setItem(storageKey,JSON.stringify(saved))}
+function render(){
+ const all=groups.flatMap(g=>g.items.map(i=>({g:g.name,i})));
+ const done=all.filter(x=>saved[key(x.g,x.i)]).length, total=all.length, pct=Math.round(done/total*100);
+ document.getElementById("progress").textContent=`${done} / ${total}`;
+ document.getElementById("percent").textContent=`${pct}% complete`;
+ document.getElementById("fill").style.width=pct+"%";
+ document.getElementById("remaining").textContent=`${total-done} paper${total-done===1?"":"s"} left to complete`;
+ const filter=document.getElementById("filter").value, root=document.getElementById("subjects");root.innerHTML="";
+ groups.forEach(g=>{
+  const visible=g.items.filter(i=>filter==="all"||(filter==="done"&&saved[key(g.name,i)])||(filter==="todo"&&!saved[key(g.name,i)]));
+  if(!visible.length)return;
+  const completed=g.items.filter(i=>saved[key(g.name,i)]).length;
+  const section=document.createElement("section");section.className="subject";
+  const head=document.createElement("div");head.className="subject-head";
+  const title=document.createElement("h2");title.textContent=g.name+" · "+g.subtitle;
+  const count=document.createElement("span");count.className="count";count.textContent=`${completed}/${g.items.length} done`;
+  head.append(title,count);section.append(head);
+  const list=document.createElement("div");list.className="paper-list";
+  visible.forEach(i=>{
+   const id=key(g.name,i), row=document.createElement("div");row.className="paper"+(saved[id]?" done":"");
+   const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!saved[id];cb.id="p"+btoa(unescape(encodeURIComponent(id))).replace(/=/g,"");
+   cb.addEventListener("change",()=>{saved[id]=cb.checked;persist();render()});
+   const label=document.createElement("label");label.htmlFor=cb.id;label.textContent=i[0]+" · "+i[1];
+   const tag=document.createElement("span");tag.className="tag";tag.textContent=saved[id]?"DONE":"TO DO";
+   row.append(cb,label,tag);list.append(row);
+  });
+  section.append(list);root.append(section);
+ });
+ if(!root.children.length)root.innerHTML='<div class="empty">Nothing here — nice work!</div>';
+}
+document.getElementById("filter").addEventListener("change",render);
+document.getElementById("reset").addEventListener("click",()=>{
+ if(confirm("Reset all papers to their original completed / not completed status?")){
+  groups.forEach(g=>g.items.forEach(i=>saved[key(g.name,i)]=!!i[2]));persist();render();
+ }
+});
+persist();render();
+</script>
+</body></html>
